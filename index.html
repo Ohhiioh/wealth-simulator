@@ -40,6 +40,21 @@
         input[type=number] {
             -moz-appearance: textfield;
         }
+        /* Custom scrollbar for milestones panel */
+        .milestones-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .milestones-scroll::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 10px;
+        }
+        .milestones-scroll::-webkit-scrollbar-thumb {
+            background: rgba(245, 158, 11, 0.2);
+            border-radius: 10px;
+        }
+        .milestones-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(245, 158, 11, 0.4);
+        }
     </style>
 </head>
 <body class="text-slate-100 antialiased selection:bg-amber-500 selection:text-slate-900">
@@ -49,8 +64,7 @@
         <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-blue-600/10 blur-[150px] pointer-events-none rounded-full"></div>
         <div class="absolute bottom-0 left-0 w-[500px] h-[500px] bg-amber-500/5 blur-[150px] pointer-events-none rounded-full"></div>
 
-        <div class="max-w-4xl w-full mx-auto px-4 pt-8 z-10">
-            <!-- Top Branding Header -->
+        <div class="max-w-5xl w-full mx-auto px-4 pt-8 z-10">
             <header class="flex flex-col sm:flex-row justify-between items-center mb-10 gap-4 border-b border-slate-800/60 pb-6">
                 <div class="flex items-center gap-3">
                     <div class="w-3 h-8 bg-amber-500 rounded-full shadow-[0_0_15px_rgba(245,158,11,0.6)]"></div>
@@ -66,26 +80,40 @@
 
             <main class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
                 
-                <!-- LEFT COLUMN: INPUT CONTROLS (7 Columns) -->
-                <div class="md:col-span-7 space-y-6">
-                    <!-- Section 1: Quick Expense Presets -->
+                <!-- LEFT COLUMN: INPUT CONTROLS (6 Columns) -->
+                <div class="md:col-span-6 space-y-6">
+                    <!-- Section 1: Quick Expense Presets with Multi-Tab -->
                     <section class="bg-slate-900/80 border border-slate-800 p-6 rounded-3xl space-y-4 shadow-xl backdrop-blur-md">
                         <div class="flex items-center gap-2">
-                            <span class="text-xl">☕</span>
+                            <span class="text-xl">💰</span>
                             <h3 class="text-base font-bold text-white">ปกติหมดเงินไปกับอะไรบ้างในแต่ละวัน?</h3>
                         </div>
-                        <p class="text-xs text-slate-400">ลองกดเลือกสิ่งของที่คุณจ่ายเป็นประจำเพื่อดูมูลค่าเงินออมจำลอง</p>
+                        <p class="text-xs text-slate-400">เลือกหมวดหมู่และกดคลิกรายการจ่ายประจำของคุณเพื่อดูมูลค่าเงินออม</p>
                         
-                        <div class="grid grid-cols-2 gap-3 pt-2">
+                        <!-- Category Tabs Menu -->
+                        <div class="flex overflow-x-auto gap-2 border-b border-slate-800 pb-2 scrollbar-none">
                             <button 
-                                v-for="item in expensePresets" 
+                                v-for="(tab, key) in categories" 
+                                :key="key"
+                                @click="activeTab = key"
+                                class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border shrink-0"
+                                :class="activeTab === key ? 'bg-indigo-600/20 border-indigo-500 text-indigo-400' : 'bg-slate-950/60 border-slate-900 text-slate-400 hover:text-slate-200'"
+                            >
+                                {{ tab.title }}
+                            </button>
+                        </div>
+
+                        <!-- Active Tab Items List -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                            <button 
+                                v-for="item in categories[activeTab].items" 
                                 :key="item.name"
                                 @click="selectPreset(item.cost)"
-                                class="p-3 text-left rounded-xl border text-xs font-semibold transition-all flex flex-col justify-between gap-2 group active:scale-95"
-                                :class="dailySavings === item.cost ? 'bg-amber-500/10 border-amber-500 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.1)]' : 'bg-slate-950/40 border-slate-800 text-slate-300 hover:border-slate-700'"
+                                class="p-3 text-left rounded-xl border text-xs font-semibold transition-all flex flex-col justify-between gap-2 group active:scale-95 min-h-[76px]"
+                                :class="dailySavings === item.cost ? 'bg-amber-500/10 border-amber-500 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.05)]' : 'bg-slate-950/40 border-slate-800 text-slate-300 hover:border-slate-700'"
                             >
-                                <span class="text-slate-400 group-hover:text-white transition-colors">{{ item.name }}</span>
-                                <span class="font-mono text-sm font-bold text-white">฿{{ item.cost }} / วัน</span>
+                                <span class="text-slate-400 group-hover:text-white transition-colors leading-tight">{{ item.name }}</span>
+                                <span class="font-mono text-xs font-bold text-white">฿{{ item.cost }} / วัน</span>
                             </button>
                         </div>
                     </section>
@@ -117,13 +145,13 @@
                                 type="range" 
                                 min="0" 
                                 max="1000" 
-                                step="10" 
+                                step="5" 
                                 v-model.number="dailySavings"
                                 class="w-full h-1.5 bg-slate-950 rounded-full appearance-none cursor-pointer accent-amber-500"
                             />
                             <div class="flex justify-between text-[10px] font-mono text-slate-500">
                                 <span>฿0</span>
-                                <span class="text-slate-400 font-medium">คิดเป็นประมาณ ฿{{ (dailySavings * 30).toLocaleString() }} / เดือน</span>
+                                <span class="text-slate-400 font-medium">คิดเป็นประมาณ ฿{{ ((dailySavings || 0) * 30).toLocaleString() }} / เดือน</span>
                                 <span>฿1,000</span>
                             </div>
                         </div>
@@ -184,17 +212,18 @@
                                 class="w-full h-1.5 bg-slate-950 rounded-full appearance-none cursor-pointer accent-emerald-500"
                             />
                             <div class="flex justify-between text-[10px] font-mono text-slate-500">
-                                <span>1% (เสี่ยงต่ำมาก)</span>
-                                <span class="text-slate-400">พอร์ตแนะนำของฟิลลิปเฉลี่ยอยู่ที่ 5% - 12%</span>
+                                <span>1% (เสี่ยงต่ำ)</span>
+                                <span class="text-slate-400">พอร์ตแนะนำเฉลี่ยอยู่ที่ 5% - 12%</span>
                                 <span>15% (เสี่ยงสูง)</span>
                             </div>
                         </div>
                     </section>
                 </div>
 
-                <!-- RIGHT COLUMN: RESULTS & GRAPH (5 Columns) -->
-                <div class="md:col-span-5 space-y-6">
-                    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800/80 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden flex flex-col justify-between min-h-[460px]">
+                <!-- RIGHT COLUMN: RESULTS & MILESTONES (6 Columns) -->
+                <div class="md:col-span-6 space-y-6">
+                    <!-- Section 3: Value Summary Dashboard Card -->
+                    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800/80 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden flex flex-col justify-between">
                         <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-blue-500"></div>
                         
                         <div class="space-y-6">
@@ -235,20 +264,79 @@
 
                             <!-- Live Calculation Narrative Feature -->
                             <div class="p-4 bg-slate-950/60 rounded-2xl border border-slate-800 text-xs text-slate-400 leading-relaxed italic">
-                                📢 <span class="text-slate-300 font-bold">มหัศจรรย์ดอกเบี้ยทบต้น:</span> เงินออมวันละ ฿{{ dailySavings }} บาท จะเติบโตขึ้นเป็นเงินล้านได้ โดยมีเงินงอกเงยจากผลตอบแทนช่วยแบ่งเบาภาระเงินต้นไปถึง 
+                                📢 <span class="text-slate-300 font-bold">มหัศจรรย์ดอกเบี้ยทบต้น:</span> เงินออมวันละ ฿{{ dailySavings }} บาท จะเติบโตขึ้นเป็นเงินก้อนใหญ่ โดยมีผลตอบแทนช่วยเพิ่มพลังทบต้นไปถึง 
                                 <span class="text-emerald-400 font-bold font-mono">{{ interestPercentage }}%</span> ของพอร์ตทั้งหมดครับ!
                             </div>
                         </div>
 
                         <!-- CTA BUTTON: LINK TO LINE OA -->
                         <div class="pt-6">
-                            <a 
-                                href="https://line.me/R/ti/p/%40phillipdc" 
-                                target="_blank"
-                                class="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-center font-black rounded-2xl text-xs uppercase tracking-[0.18em] shadow-xl shadow-amber-950/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                          <a 
+                              href="https://line.me/R/ti/p/%40phillipdc" 
+                              target="_blank"
+                              class="w-full py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-center font-black rounded-2xl text-xs uppercase tracking-[0.15em] shadow-xl shadow-amber-950/20 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                          >
+                              🚀 เปิดบัญชี/ปรึกษาแผนออมเงิน LINE @phillipdc
+                          </a>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Gamified Life Milestone Unlocker -->
+                    <div class="bg-slate-900/80 border border-slate-800 p-6 rounded-3xl space-y-4 shadow-xl backdrop-blur-md">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">✨</span>
+                                <h3 class="text-base font-bold text-white">เป้าหมายชีวิตที่คุณพิชิตได้</h3>
+                            </div>
+                            <span class="px-2.5 py-1 bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded-full text-[10px] font-bold">
+                                ปลดล็อกแล้ว {{ unlockedCount }} / {{ milestones.length }}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400">ถ้างดสิ่งฟุ่มเฟือยแล้วเปลี่ยนมาออมทบต้น เงินก้อนนี้จะซื้อรางวัลชีวิตอะไรให้คุณได้บ้าง?</p>
+
+                        <!-- Milestones Vertical List with custom scroll -->
+                        <div class="space-y-3 max-h-[340px] overflow-y-auto pr-1 milestones-scroll">
+                            <div 
+                                v-for="milestone in milestones" 
+                                :key="milestone.name"
+                                class="p-3.5 rounded-2xl border transition-all duration-300 flex items-center justify-between gap-4"
+                                :class="futureValue >= milestone.cost 
+                                    ? 'bg-emerald-500/5 border-emerald-500/30' 
+                                    : 'bg-slate-950/40 border-slate-800/80 opacity-60'"
                             >
-                                🚀 เริ่มต้นภารกิจออมเงินเปิดบัญชี LINE @phillipdc
-                            </a>
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="text-2xl p-2 bg-slate-900 rounded-xl border border-slate-800/80">
+                                        {{ milestone.icon }}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <h4 class="text-xs font-bold text-slate-200 truncate">{{ milestone.name }}</h4>
+                                        <p class="text-[10px] text-slate-400 mt-0.5 font-medium">{{ milestone.desc }}</p>
+                                        
+                                        <!-- Progress Bar for Locked Items -->
+                                        <div v-if="futureValue < milestone.cost" class="w-32 mt-1.5">
+                                            <div class="w-full bg-slate-950 h-1 rounded-full overflow-hidden border border-slate-900">
+                                                <div class="bg-amber-500 h-full transition-all duration-300" :style="{ width: getMilestoneProgress(milestone.cost) + '%' }"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p class="text-[10px] font-bold text-slate-500 uppercase">มูลค่าเป้าหมาย</p>
+                                    <p class="text-xs font-mono font-bold" :class="futureValue >= milestone.cost ? 'text-emerald-400' : 'text-slate-400'">
+                                        ฿{{ milestone.cost.toLocaleString() }}
+                                    </p>
+                                    
+                                    <!-- Dynamic Badge -->
+                                    <div class="mt-1">
+                                        <span v-if="futureValue >= milestone.cost" class="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-md text-[9px] font-bold uppercase tracking-wider">
+                                            ปลดล็อก 🔓
+                                        </span>
+                                        <span v-else class="px-1.5 py-0.5 bg-slate-900 text-slate-500 border border-slate-800 rounded-md text-[8px] font-mono font-bold block">
+                                            ขาดอีก ฿{{ (milestone.cost - futureValue).toLocaleString() }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -257,26 +345,73 @@
         </div>
 
         <!-- Footer Notice -->
-        <footer class="max-w-4xl w-full mx-auto px-4 text-center text-[10px] text-slate-600 font-medium">
+        <footer class="max-w-4xl w-full mx-auto px-4 text-center text-[10px] text-slate-600 font-medium mt-8">
             * การจำลองนี้อ้างอิงจากหลักการคำนวณดอกเบี้ยทบต้นรายปี ตัวเลขนี้เป็นเพียงการประมาณการ ผลตอบแทนจริงขึ้นอยู่กับสภาวะตลาดและนโยบายกองทุน
         </footer>
     </div>
 
-    <!-- Application Engine Logic Script -->
     <script>
         const { createApp } = Vue;
 
         createApp({
             data() {
                 return {
-                    dailySavings: 100, // ค่าเริ่มต้น ออมเงินวันละ 100 บาท ตามโจทย์
-                    years: 10,        // ระยะเวลาออม 10 ปี ตามโจทย์
-                    returnRate: 8,     // ผลตอบแทนเฉลี่ยพอร์ตมาตรฐาน 8% ต่อปี
-                    expensePresets: [
-                        { name: "☕ ชานมไข่มุก / กาแฟแบรนด์ดัง", cost: 100 },
-                        { name: "🚬 บุหรี่ / ขนมคบเคี้ยวสะสม", cost: 150 },
-                        { name: "🎟️ หวย / สลากกินแบ่งเฉลี่ยต่อวัน", cost: 50 },
-                        { name: "🛍️ ช้อปปิ้งออนไลน์จุกจิก", cost: 200 }
+                    dailySavings: 80, // ค่าเริ่มต้น ชานมไข่มุก/กาแฟสด 80 บาท
+                    years: 10,        // ระยะเวลาออมเริ่มต้น 10 ปี
+                    returnRate: 8,     // ผลตอบแทนพอร์ตคาดหวังเริ่มต้น 8%
+                    activeTab: 'drinks', // แท็บเริ่มต้น
+                    categories: {
+                        drinks: {
+                            title: "☕ เครื่องดื่มและของว่าง",
+                            items: [
+                                { name: "ชานมไข่มุก / กาแฟสด", cost: 80 },
+                                { name: "ขนมขบเคี้ยว / ของว่างบ่าย", cost: 40 },
+                                { name: "น้ำดื่มบรรจุขวดจุกจิก", cost: 20 }
+                            ]
+                        },
+                        entertainment: {
+                            title: "🚬 ความบันเทิง",
+                            items: [
+                                { name: "บุหรี่สะสมต่อวัน", cost: 70 },
+                                { name: "เครื่องดื่มแอลกอฮอล์ / ปาร์ตี้", cost: 65 },
+                                { name: "ป๊อปคอร์น / ขนมหน้าโรงหนัง", cost: 25 },
+                                { name: "หวย / สลากกินแบ่งเฉลี่ยต่อวัน", cost: 20 }
+                            ]
+                        },
+                        lifestyle: {
+                            title: "🛍️ ไลฟ์สไตล์ช้อปปิ้ง",
+                            items: [
+                                { name: "ค่าส่งของออนไลน์บ่อยๆ", cost: 40 },
+                                { name: "ของตกแต่ง / กล่องสุ่มโมเดล", cost: 40 },
+                                { name: "เครื่องสำอาง / ครีมซอง", cost: 30 },
+                                { name: "ถุงพลาสติก / ของป้ายเซลล์ไม่ได้ใช้", cost: 15 }
+                            ]
+                        },
+                        digital: {
+                            title: "📱 ดิจิทัลและออนไลน์",
+                            items: [
+                                { name: "ส่วนต่าง + ค่าส่งเดลิเวอรี", cost: 50 },
+                                { name: "เติมเงินเกมยิบย่อย", cost: 20 },
+                                { name: "สตรีมมิ่ง / แอปที่ไม่ได้ใช้", cost: 10 },
+                                { name: "สติกเกอร์ / ธีมไลน์", cost: 10 }
+                            ]
+                        },
+                        travel: {
+                            title: "🚗 การเดินทาง",
+                            items: [
+                                { name: "วินมอเตอร์ไซค์ (ระยะทางสั้นๆ)", cost: 30 }
+                            ]
+                        }
+                    },
+                    milestones: [
+                        { name: "📱 iPad Pro + Apple Pencil", cost: 40000, icon: "📱", desc: "สำหรับเรียนรู้ สร้างสรรค์งาน หรือบันเทิงเต็มรูปแบบ" },
+                        { name: "✈️ ทริปเที่ยวญี่ปุ่นแบบพรีเมียม", cost: 100000, icon: "✈️", desc: "กิน ช้อป เที่ยว ตะลุยหิมะและซากุระ 6 วัน 5 คืน" },
+                        { name: "🏍️ รถมอเตอร์ไซค์บิ๊กไบค์คันเท่", cost: 180000, icon: "🏍️", desc: "ซื้อสดคันใหม่ พาหนะคู่ใจไม่ต้องผ่อนไฟแนนซ์" },
+                        { name: "🚗 เงินก้อนดาวน์รถยนต์คันแรก", cost: 300000, icon: "🚗", desc: "เริ่มต้นชีวิตวัยทำงานอย่างมั่นคงด้วยก้าวสำคัญ" },
+                        { name: "🪙 ทองคำแท่งสะสมหนัก 10 บาท", cost: 440000, icon: "🪙", desc: "เปลี่ยนค่ากาแฟเป็นสินทรัพย์ปลอดภัยที่ราคามีแต่ขึ้น" },
+                        { name: "🎓 ทุนการศึกษาปริญญาโท MBA", cost: 600000, icon: "🎓", desc: "ยกระดับทักษะและการทำงานเพื่ออนาคตที่ไปได้ไกลกว่า" },
+                        { name: "🏢 เงินดาวน์คอนโดมิเนียมแนวรถไฟฟ้า", cost: 1000000, icon: "🏢", desc: "ทรัพย์สินส่วนตัวชิ้นใหญ่เพื่อรากฐานของชีวิตครอบครัว" },
+                        { name: "🌟 พอร์ตเกษียณไว สุขสบายวัย 50", cost: 3000000, icon: "🌈", desc: "มีอิสรภาพทางการเงินที่แท้จริง ไม่ต้องทำงานอีกตลอดไป" }
                     ]
                 }
             },
@@ -287,13 +422,13 @@
                     return Math.round(savings * 365 * duration);
                 },
                 futureValue() {
-                    const pmt = (Number(this.dailySavings) || 0) * 365; // แปลงรายวันเป็นสะสมก้อนรายปี
+                    const pmt = (Number(this.dailySavings) || 0) * 365;
                     const r = (Number(this.returnRate) || 0) / 100;
                     const n = Number(this.years) || 0;
 
                     if (r === 0) return this.totalPrincipal;
 
-                    // สูตร Future Value of Ordinary Annuity 
+                    // สูตรทางคณิตศาสตร์การเงิน Future Value of Annuity
                     const fv = pmt * ((Math.pow(1 + r, n) - 1) / r);
                     return Math.round(fv);
                 },
@@ -308,6 +443,9 @@
                 interestPercentage() {
                     if (this.futureValue === 0) return 0;
                     return ((this.totalInterest / this.futureValue) * 100).toFixed(1);
+                },
+                unlockedCount() {
+                    return this.milestones.filter(m => this.futureValue >= m.cost).length;
                 }
             },
             methods: {
@@ -315,7 +453,6 @@
                     this.dailySavings = cost;
                 },
                 validateInputs(field) {
-                    // ป้องกันค่าหลุดขอบเขตและค่าติดลบที่เป็น Edge Cases
                     if (this.dailySavings < 0 || this.dailySavings === '') this.dailySavings = 0;
                     if (this.dailySavings > 10000) this.dailySavings = 10000;
                     
@@ -324,6 +461,10 @@
 
                     if (this.returnRate < 0 || this.returnRate === '') this.returnRate = 0;
                     if (this.returnRate > 40) this.returnRate = 40;
+                },
+                getMilestoneProgress(cost) {
+                    if (this.futureValue <= 0) return 0;
+                    return Math.min(100, Math.round((this.futureValue / cost) * 100));
                 }
             }
         }).mount('#app');
